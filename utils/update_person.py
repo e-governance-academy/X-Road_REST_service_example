@@ -19,7 +19,7 @@ async def update_person_in_db(update_data: dict, db: databases.Database):
             Person.c.id,
         )
         .select_from(Person)
-        .where(Person.c.unzr == str(update_data.get("unzr")))
+        .where(Person.c.personId == str(update_data.get("personId")))
     )
 
     # Create telemetry span for the UPDATE query
@@ -34,7 +34,7 @@ async def update_person_in_db(update_data: dict, db: databases.Database):
 
     # If the record is not found
     if not person:
-        logger.warning("Record with UNZR %s not found", str(update_data.get("unzr")))
+        logger.warning("Record with personId %s not found", str(update_data.get("personId")))
         raise HTTPException(status_code=404, detail="Person not found")
 
     logger.info("Record found for update: %s", person)

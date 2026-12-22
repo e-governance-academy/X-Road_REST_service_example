@@ -32,9 +32,7 @@ async def get_person_by_params_from_db(params: dict, db: databases.Database):
             Person.c.patronym,
             Person.c.dateOfBirth,
             Person.c.gender,
-            Person.c.rnokpp,
-            Person.c.passportNumber,
-            Person.c.unzr,
+            Person.c.personId,
         )
         .select_from(Person)
         .where(and_(*conditions))

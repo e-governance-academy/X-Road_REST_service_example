@@ -76,7 +76,6 @@ async def person_get_all(request: Request, queryId: str = None, userId: str = No
     for header_key, header_value in headers.items():
         logger.info(f"    {header_key}: {header_value}")
 
-    # Log additional Trembita parameters
     if queryId:
         logger.info(f"Query parameter 'queryId': {queryId}")
     if userId:
@@ -97,7 +96,6 @@ async def person_get_by_parameter(param: str, value: str, request: Request, quer
     for header_key, header_value in headers.items():
         logger.info(f"    {header_key}: {header_value}")
 
-    # Log additional Trembita parameters
     if queryId:
         logger.info(f"Query parameter 'queryId': {queryId}")
     if userId:
@@ -127,7 +125,6 @@ async def person_post(request: Request, person: models.person.PersonCreate, quer
     for header_key, header_value in headers.items():
         logger.info(f"    {header_key}: {header_value}")
 
-    # Log additional Trembita parameters
     if queryId:
         logger.info(f"Query parameter 'queryId': {queryId}")
     if userId:
@@ -148,7 +145,6 @@ async def person_update(request: Request, person: models.person.PersonUpdate, qu
     for header_key, header_value in headers.items():
         logger.info(f"    {header_key}: {header_value}")
 
-    # Log additional Trembita parameters
     if queryId:
         logger.info(f"Query parameter 'queryId': {queryId}")
     if userId:
@@ -163,7 +159,7 @@ async def person_update(request: Request, person: models.person.PersonUpdate, qu
     return {"message": "Person updated successfully"}
 
 
-@app.delete("/person/{param}/{value}")  # Delete a person record using UNZR
+@app.delete("/person/{param}/{value}")  # Delete a person record using personId
 async def person_delete(param: str, value: str, request: Request, queryId: str = None, userId: str = None):
     logger.debug("Start handling DELETE /person/" + str(param) + "/" + str(value))
 
@@ -173,7 +169,6 @@ async def person_delete(param: str, value: str, request: Request, queryId: str =
     for header_key, header_value in headers.items():
         logger.info(f"    {header_key}: {header_value}")
 
-    # Log additional Trembita parameters
     if queryId:
         logger.info(f"Query parameter 'queryId': {queryId}")
     if userId:

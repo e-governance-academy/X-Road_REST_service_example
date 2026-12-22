@@ -9,10 +9,21 @@ To get started, you need a clean Ubuntu system — all required packages and rep
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y curl libmariadb-dev gcc python3 python3-venv python3-dev git
+sudo apt-get install -y curl libmariadb-dev gcc git
 ```
 
-**Important:** If your Python version is below 3.10, the service will not work.
+Install Python 3.12 (on Ubuntu 22.04 it is not provided by Ubuntu, so the deadsnakes PPA is added first):
+
+```bash
+if ! apt-cache show python3.12-venv > /dev/null 2>&1; then
+    sudo apt-get install -y software-properties-common
+    sudo add-apt-repository -y ppa:deadsnakes/ppa
+    sudo apt-get update
+fi
+sudo apt-get install -y python3.12 python3.12-venv python3.12-dev
+```
+
+**Important:** The service requires Python 3.12. On Ubuntu 22.04, Python 3.12 is installed alongside the system Python 3.10, which stays the default `python3` (e.g. for the X-Road Security Server).
 
 ### 2. Add the MariaDB repository:
 
@@ -86,7 +97,7 @@ exit
 ### 7. Clone the repository:
 
 ```bash
-git clone https://github.com/kshypachov/X-Road_REST_service_example.git
+git clone https://github.com/e-governance-academy/X-Road_REST_service_example.git
 ```
 
 ### 8. Navigate to the project directory:
@@ -98,7 +109,7 @@ cd X-Road_REST_service_example
 ### 9. Create a virtual environment:
 
 ```bash
-python3 -m venv venv
+python3.12 -m venv venv
 ```
 
 ### 10. Activate the virtual environment:
@@ -118,7 +129,7 @@ pip install -r requirements.txt
 
 ### 13. Create the database structure:
 
-13.1. Create the initial migration:
+13.1. Create the initial migration (only once — skip this step if `migrations/versions/` already contains a migration `.py` file, otherwise an empty extra migration is created):
 
 ```bash
 alembic revision --autogenerate -m "Init migration"
@@ -130,6 +141,12 @@ alembic revision --autogenerate -m "Init migration"
 alembic upgrade head
 ```
 
+13.3. (Optional) Fill the empty database with fake test records (1000 by default, see [Populating the Database with Test Records](../README.md#populating-the-database-with-test-records)):
+
+```bash
+python populate_fake_data.py
+```
+
 ### 14. Create a `systemd` unit file to run the web service:
 
 **Note:** Before executing the command, ensure you're in the `X-Road_REST_service_example` directory by running `pwd`.
@@ -139,7 +156,7 @@ Create the unit file:
 ```bash
 sudo bash -c "cat > /etc/systemd/system/x-road_rest_service_example.service" << EOL
 [Unit]
-Description=FastAPI Trembita Service
+Description=X-Road_REST_service_example
 After=network.target
 
 [Service]
@@ -160,9 +177,10 @@ EOL
 sudo systemctl daemon-reload
 ```
 
-### 16. Enable the service to start on boot:
+### 16. Start the service and enable it to start on boot:
 
 ```bash
+sudo systemctl start x-road_rest_service_example
 sudo systemctl enable x-road_rest_service_example
 ```
 

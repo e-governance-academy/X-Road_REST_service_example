@@ -24,10 +24,24 @@ person_table = sqlalchemy.Table(
     sqlalchemy.Column("patronym", sqlalchemy.String(definitions.patronym_len)),
     sqlalchemy.Column("dateOfBirth", sqlalchemy.Date, nullable=False),
     sqlalchemy.Column("gender", sqlalchemy.Enum(genderEnum), nullable=False),
-    sqlalchemy.Column("rnokpp", sqlalchemy.String(definitions.rnokpp_len), unique=True, nullable=False, index=True),
-    sqlalchemy.Column("passportNumber", sqlalchemy.String(definitions.passport_number_len), unique=True, nullable=False),
-    sqlalchemy.Column("unzr", sqlalchemy.String(definitions.unzr_len), unique=True, nullable=False),
+    sqlalchemy.Column("personId", sqlalchemy.String(definitions.person_id_len), unique=True, nullable=False, index=True),
 )
+
+
+# PersonID validation: the format (13 ASCII digits) is enforced by the Field pattern and published in openapi.json;
+# this function repeats the format check explicitly in the code.
+def check_person_id(value: str) -> str:
+    if not re.fullmatch(definitions.person_id_pattern, value):
+        raise ValueError(f'personId must consist of exactly {definitions.person_id_len} digits 0-9')
+    return value
+
+
+# Name validation (name, surname, patronym): letters of any alphabet and apostrophe; parts of a compound name may be
+# separated by a single space or a single hyphen-minus (e.g. "Mary Jane", "Smith-Jones", "O'Brien").
+# Leading/trailing and repeated separators are rejected.
+def is_valid_name(value: str) -> bool:
+    parts = re.split(definitions.name_separator_pattern, value)
+    return all(part and all(char.isalpha() or char == "'" for char in part) for part in parts)
 
 # Data model used for validating request data
 class PersonMainModel(BaseModel):
@@ -36,9 +50,8 @@ class PersonMainModel(BaseModel):
     patronym: str = Field(None, max_length=definitions.patronym_len)
     dateOfBirth: date
     gender: str
-    rnokpp: str
-    passportNumber: str
-    unzr: str = Field(None, min_length=definitions.unzr_len, max_length=definitions.unzr_len)
+    personId: str = Field(min_length=definitions.person_id_len, max_length=definitions.person_id_len,
+                          pattern=definitions.person_id_pattern)
 
     @validator('dateOfBirth')
     def validate_date_of_birth(cls, value):
@@ -48,8 +61,9 @@ class PersonMainModel(BaseModel):
 
     @validator('name', 'surname', 'patronym')
     def validate_name(cls, value):
-        if value and not all(char.isalpha() or char == "'" for char in value):
-            raise ValueError('Names must contain only alphabetic characters without space')
+        if value and not is_valid_name(value):
+            raise ValueError("Names must contain only letters and apostrophe; parts may be separated "
+                             "by a single space or hyphen (-)")
         return value
 
     @validator('gender')
@@ -58,56 +72,9 @@ class PersonMainModel(BaseModel):
             raise ValueError('Gender must be either "male" or "female"')
         return value
 
-    @validator('rnokpp')
-    def validate_rnokpp(cls, value):
-        if value and (not value.isdigit() or len(value) != definitions.rnokpp_len):
-            raise ValueError(f'RNOKPP must be a {definitions.rnokpp_len} digit number')
-        return value
-
-    @validator('passportNumber')
-    def validate_pasport_num(cls, value):
-        # Check for new format passport (digits only)
-        if value.isdigit() and len(value) == definitions.passport_number_len:
-            return value
-
-        # Check for old format passport: AA 123456 (Cyrillic letters)
-        if re.match(r'^[А-Я]{2} \d{6}$', value):
-            return value
-
-        # If neither format matches, raise error
-        raise ValueError(
-            f'passportNumber must be a {definitions.passport_number_len} digit number or follow the format "AA 123456" with Cyrillic letters and 6 digits'
-        )
-
-    @validator('unzr')
-    def validate_unzr(cls, value):
-        # Format check
-        if not re.match(r'^\d{8}-\d{5}$', value):
-            raise ValueError('UNZR must be in the format YYYYMMDD-XXXXC')
-
-        # Split into parts
-        date_part, code_part = value.split('-')
-        year = int(date_part[:4])
-        month = int(date_part[4:6])
-        day = int(date_part[6:])
-
-        # Date validity check
-        try:
-            datetime(year, month, day)
-        except ValueError:
-            raise ValueError('Invalid date in UNZR')
-
-        # Code validity check
-        code = int(code_part[:4])
-        if not (0 <= code <= 9999):
-            raise ValueError('Code in UNZR must be in the range from 0000 to 9999')
-
-        # Control digit check
-        control_digit = int(code_part[4])
-        if not (0 <= control_digit <= 9):
-            raise ValueError('Last symbol of UNZR is not a digit 0..9')
-
-        return value
+    @validator('personId')
+    def validate_person_id(cls, value):
+        return check_person_id(value)
 
 
 class PersonCreate(PersonMainModel):
@@ -119,37 +86,12 @@ class PersonUpdate(PersonMainModel):
 
 
 class PersonDelete(BaseModel):
-    unzr: str
+    personId: str = Field(min_length=definitions.person_id_len, max_length=definitions.person_id_len,
+                          pattern=definitions.person_id_pattern)
 
-    @validator('unzr')
-    def validate_unzr(cls, value):
-        # Format check
-        if not re.match(r'^\d{8}-\d{5}$', value):
-            raise ValueError('UNZR must be in the format YYYYMMDD-XXXXC')
-
-        # Split into parts
-        date_part, code_part = value.split('-')
-        year = int(date_part[:4])
-        month = int(date_part[4:6])
-        day = int(date_part[6:])
-
-        # Date validity check
-        try:
-            datetime(year, month, day)
-        except ValueError:
-            raise ValueError('Invalid date in UNZR')
-
-        # Code validity check
-        code = int(code_part[:4])
-        if not (0 <= code <= 9999):
-            raise ValueError('Code in UNZR must be in the range from 0000 to 9999')
-
-        # Control digit check
-        control_digit = int(code_part[4])
-        if not (0 <= control_digit <= 9):
-            raise ValueError('Last symbol of UNZR is not a digit 0..9')
-
-        return value
+    @validator('personId')
+    def validate_person_id(cls, value):
+        return check_person_id(value)
 
 
 class PersonGet(PersonMainModel):
@@ -158,6 +100,5 @@ class PersonGet(PersonMainModel):
     patronym: Optional[str] = Field(None, max_length=definitions.patronym_len)
     dateOfBirth: Optional[date] = Field(None)
     gender: Optional[str] = Field(None, max_length=128)
-    rnokpp: Optional[str] = Field(None, max_length=definitions.rnokpp_len)
-    passportNumber: Optional[str] = Field(None, max_length=definitions.passport_number_len)
-    unzr: Optional[str] = Field(None, max_length=definitions.unzr_len)
+    personId: Optional[str] = Field(None, min_length=definitions.person_id_len, max_length=definitions.person_id_len,
+                                    pattern=definitions.person_id_pattern)

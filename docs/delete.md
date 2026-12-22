@@ -1,63 +1,81 @@
 ## Manual Service Removal
 
-**To manually uninstall this web service, follow the steps below:**
+The steps below remove everything installed by the [installation script](./script_installation.md) and the [HTTPS guide](./https_nginx_reverse_proxy.md). They do the same as `remove.sh`.
 
-### 1. Stop the web service:
+**Run the commands from the `X-Road_REST_service_example` directory** (step 6 leaves it).
+
+### 1. Note the database settings and the log file
 
 ```bash
-sudo systemctl stop fastapi_trembita_service
+grep -E '^(name|username|filename)' config.ini
 ```
 
-### 2. Disable the service from autostart:
+### 2. Stop and remove the web service
 
 ```bash
-sudo systemctl disable fastapi_trembita_service
-```
-
-### 3. Remove the systemd unit file and reload the system configuration:
-
-```bash
-sudo rm /etc/systemd/system/fastapi_trembita_service.service
+sudo systemctl disable --now x-road_rest_service_example
+sudo rm -f /etc/systemd/system/x-road_rest_service_example.service
 sudo systemctl daemon-reload
+sudo systemctl reset-failed x-road_rest_service_example
 ```
 
-### 4. Delete the virtual environment and service files:
+### 3. Delete the database and its user
+
+```bash
+sudo mysql -e "DROP DATABASE IF EXISTS your_db_name;"
+sudo mysql -e "DROP USER IF EXISTS 'your_db_user'@'%';"
+sudo mysql -e "FLUSH PRIVILEGES;"
+```
+
+Where `your_db_name` and `your_db_user` are the `name` and `username` values from step 1.
+
+### 4. Delete the log file
+
+```bash
+sudo rm -f /tmp/x-road_rest_service_example.log
+```
+
+(or the `filename` value from step 1, if it was changed).
+
+### 5. Delete the Nginx site and TLS files (only if HTTPS was configured)
+
+```bash
+sudo rm -f /etc/nginx/sites-enabled/rest_service /etc/nginx/sites-available/rest_service
+sudo rm -f /etc/ssl/private/nginx-selfsigned.key /etc/ssl/certs/nginx-selfsigned.crt /etc/ssl/certs/xroad-ss.crt
+sudo nginx -t && sudo systemctl reload nginx   # only if Nginx stays installed and running
+```
+
+### 6. Delete the project directory (repository and virtual environment)
 
 ```bash
 cd ..
-sudo rm -rf FastAPI_trembita_service
+rm -rf X-Road_REST_service_example
 ```
 
-### 5. Delete the database and user:
-5.1.	Log into the MariaDB console:
-```bash
-sudo mysql
-```
-5.2.	Delete the database:
-```sql
-DROP DATABASE IF EXISTS your_db_name;
-```
-Where `your_db_name` is the name of the database created during web service installation.
+### 7. Remove the packages (optional)
 
-5.3.	Delete the database user:
-```sql
-DROP USER IF EXISTS 'your_db_user'@'%';
-```
-Where `your_db_user` is the username created during web service installation.
-
-5.4.	Exit the MariaDB console:
-```sql
-exit
-```
-
-### 6. Remove dependencies (optional):
+Only if no other software on the host uses them:
 
 ```bash
-sudo apt-get remove --purge -y curl libmariadb-dev gcc python3 python3-venv python3-dev git mariadb-server
+sudo apt-get purge -y mariadb-server libmariadb-dev nginx
+sudo rm -f /etc/apt/sources.list.d/mariadb.list /etc/apt/keyrings/mariadb-keyring-*.pgp
+```
+
+On Ubuntu 22.04 (where Python 3.12 was installed from the deadsnakes PPA) also:
+
+```bash
+sudo apt-get purge -y python3.12 python3.12-venv python3.12-dev
+sudo add-apt-repository -y --remove ppa:deadsnakes/ppa
+```
+
+Do **not** remove `python3.12` on Ubuntu 24.04 (it is the system Python there), and do not remove `python3`, `curl`, `git` or `gcc`, which the operating system or other software may need.
+
+```bash
 sudo apt-get autoremove -y
+sudo apt-get update
 ```
 
-After completing all steps, make sure there are no active processes or remaining files related to the project in the system.
+**Note:** the output of the service printed to the console is kept in the systemd journal (`journalctl -u x-road_rest_service_example`) until the journal rotates it; it cannot be deleted for a single service.
 
 ---
 

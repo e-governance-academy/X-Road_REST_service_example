@@ -12,14 +12,12 @@ Creates a single database record for a person.
 
 ```json
 {
-  "name": "Марина",
-  "surname": "Петренко",
-  "patronym": "Петрівна",
+  "name": "Jane",
+  "surname": "Doe",
+  "patronym": "Jack",
   "dateOfBirth": "2024-10-11",
   "gender": "female",
-  "rnokpp": "1111111111",
-  "passportNumber": "123456789",
-  "unzr": "20241011-12345"
+  "personId": "1234567890123"
 }
 ```
 
@@ -32,9 +30,11 @@ Creates a single database record for a person.
 | 1             | patronym       | String, min=0, max=128 | Middle name                                                                                                 | No       |
 | 1             | dateOfBirth    | String                 | Date of birth                                                                                               | Yes      |
 | 1             | gender         | String                 | Gender                                                                                                      | Yes      |
-| 1             | rnokpp         | String                 | RNOKPP, 10 digits                                                                                           | Yes      |
-| 1             | passportNumber | String                 | Passport number. **Old format**: 2 Cyrillic letters, space, 6 digits. **New format**: 9 digits              | Yes      |
-| 1             | unzr           | String                 | UNZR, 14 characters in format YYYYMMDD-XXXXC, where YYYY is year, MM is month, DD is day, XXXXC is 5 digits | Yes      |
+| 1             | personId       | String                 | Person identifier: exactly 13 digits 0-9, e.g. `1234567890123` | Yes      |
+
+**Validation:** the service validates every field of the request (`422` on failure), independently of any validation in the client.
+`personId` is checked for the format: exactly 13 digits 0-9 (also published as `pattern` in `openapi.json`).
+`name`, `surname` and `patronym` may contain letters of any alphabet and apostrophe; parts of a compound name may be separated by a single space or hyphen (e.g. `Mary Jane`, `Smith-Jones`, `O'Brien`). Leading, trailing and repeated separators are rejected.
 
 #### Example curl request:
 
@@ -43,7 +43,7 @@ curl -X 'POST' \
   'http://your-server-ip:8000/person' \
   -H 'accept: application/json' \
   -H 'Content-Type: application/json' \
-  -d '{"name": "Марина", "surname": "Петренко", "patronym": "Петрівна", "dateOfBirth": "2024-10-11", "gender": "female", "rnokpp": "1111111111", "passportNumber": "123456789", "unzr": "20241011-12345"}'
+  -d '{"name": "Марина", "surname": "Петренко", "patronym": "Петрівна", "dateOfBirth": "2024-10-11", "gender": "female", "personId": "2024101100001"}'
 ```
 
 #### Success Response (HTTP Code 200):
@@ -67,10 +67,10 @@ curl -X 'POST' \
 {
   "detail": [
     {
-      "type": "value_error",
-      "loc": ["body", "rnokpp"],
-      "msg": "Value error, RNOKPP must be a 10 digit number",
-      "input": "11111111312",
+      "type": "string_pattern_mismatch",
+      "loc": ["body", "personId"],
+      "msg": "String should match pattern '^[0-9]{13}$'",
+      "input": "12345678901ab",
       "ctx": {
         "error": {}
       }
@@ -114,25 +114,21 @@ curl -X 'GET' \
   "message": [
     {
       "id": 1,
-      "name": "Марина",
-      "surname": "Петренко",
-      "patronym": "Петрівна",
-      "dateOfBirth": "2024-10-44",
+      "name": "Jane",
+      "surname": "Doe",
+      "patronym": "Jack",
+      "dateOfBirth": "2024-10-24",
       "gender": "female",
-      "rnokpp": "1111111111",
-      "passportNumber": "123456789",
-      "unzr": "20241011-12345"
+      "personId": "1234567890123"
     },
     {
       "id": 2,
-      "name": "Карен",
-      "surname": "Симоненко",
-      "patronym": "Олегович",
+      "name": "William",
+      "surname": "Cloudwater",
+      "patronym": "Richard",
       "dateOfBirth": "2017-12-22",
       "gender": "male",
-      "rnokpp": "1111111131",
-      "passportNumber": "133456789",
-      "unzr": "201712022-12445"
+      "personId": "2017122201234"
     }
   ]
 }

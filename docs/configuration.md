@@ -50,7 +50,7 @@ The configuration parameter values for the `config.ini` file are shown below:
    
    [logging]
    # Path to the file where the log will be written
-   filename = path/to/fastapi_trembita_service.log
+   filename = path/to/x-road_rest_service_example.log
    
    # filemode determines the mode in which the log file will be opened.
    # 'a' - append to existing file

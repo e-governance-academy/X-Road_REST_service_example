@@ -30,7 +30,7 @@ To build the Docker image, follow these steps:
 
 1. Clone the repository:
 ```bash
-wget https://raw.githubusercontent.com/kshypachov/X-Road_REST_service_example/master/deploy.sh
+git clone https://github.com/e-governance-academy/X-Road_REST_service_example.git
 ```
 2. Navigate to the web service directory:
 ```bash
@@ -64,13 +64,9 @@ sudo mysql -e "USE your_db_name; CREATE TABLE IF NOT EXISTS \`person\` (
   \`patronym\` varchar(128) DEFAULT NULL,
   \`dateOfBirth\` date NOT NULL,
   \`gender\` enum('male','female') NOT NULL,
-  \`rnokpp\` varchar(128) NOT NULL,
-  \`passportNumber\` varchar(128) NOT NULL,
-  \`unzr\` varchar(128) NOT NULL,
+  \`personId\` varchar(13) NOT NULL,
   PRIMARY KEY (\`id\`),
-  UNIQUE KEY \`passportNumber\` (\`passportNumber\`),
-  UNIQUE KEY \`unzr\` (\`unzr\`),
-  UNIQUE KEY \`ix_person_rnokpp\` (\`rnokpp\`)
+  UNIQUE KEY \`ix_person_personId\` (\`personId\`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 COMMIT;"
 ```
