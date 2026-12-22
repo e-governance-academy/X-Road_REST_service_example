@@ -27,9 +27,7 @@ CREATE TABLE `person` (
   `patronym` varchar(128) DEFAULT NULL,
   `dateOfBirth` date NOT NULL,
   `gender` enum('male','female') NOT NULL,
-  `rnokpp` varchar(128) NOT NULL,
-  `passportNumber` varchar(128) NOT NULL,
-  `unzr` varchar(128) NOT NULL
+  `personId` varchar(13) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -38,9 +36,7 @@ CREATE TABLE `person` (
 --
 ALTER TABLE `person`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `passportNumber` (`passportNumber`),
-  ADD UNIQUE KEY `unzr` (`unzr`),
-  ADD UNIQUE KEY `ix_person_rnokpp` (`rnokpp`);
+  ADD UNIQUE KEY `ix_person_personId` (`personId`);
 
 --
 --

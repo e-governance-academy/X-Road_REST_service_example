@@ -21,9 +21,7 @@ async def get_all_persons_from_db(db: databases.Database):
         Person.c.patronym,
         Person.c.dateOfBirth,
         Person.c.gender,
-        Person.c.rnokpp,
-        Person.c.passportNumber,
-        Person.c.unzr,
+        Person.c.personId,
     ).select_from(Person)
 
     try:
